@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from apps.diagnostics import ToolFailure, stage, write_json
 from apps.common import BaseForumClient, ForumClientError
 
 
@@ -18,7 +19,7 @@ class DayNhauHocClient(BaseForumClient):
         data = self.get_json(self.abs_url("/session/csrf.json"))
         csrf = data.get("csrf")
         if not csrf:
-            raise ForumClientError("daynhauhoc: csrf token missing from /session/csrf.json")
+            raise ToolFailure("FORM_TOKEN_MISSING")
         return csrf
 
     def login(self, username: str, password: str) -> dict[str, Any]:
@@ -75,7 +76,7 @@ class DayNhauHocClient(BaseForumClient):
             return int(s)
         m = re.search(r"/t/(?:[^/]+/)?(\d+)", s)
         if not m:
-            raise ForumClientError(f"daynhauhoc: Cannot parse topic_id from {target!r}")
+            raise ToolFailure("INVALID_TARGET")
         return int(m.group(1))
 
     def get_post(self, target: str | int) -> dict[str, Any]:
@@ -102,6 +103,7 @@ class DayNhauHocClient(BaseForumClient):
     def comment(self, target: str | int, message: str) -> dict[str, Any]:
         topic_id = self._extract_topic_id(target)
         csrf = self._get_csrf()
+        stage.set("comment")
         resp = self.session.post(
             self.abs_url("/posts.json"),
             data={
@@ -115,15 +117,14 @@ class DayNhauHocClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        if resp.status_code >= 400:
-            raise ForumClientError(f"daynhauhoc: Comment failed ({resp.status_code}): {resp.text[:250]}")
-        return {"app": self.app_name, "action": "comment", "topic_id": topic_id, "response": resp.json()}
+        return {"app": self.app_name, "action": "comment", "topic_id": topic_id, "response": write_json(resp)}
 
     def create_post(self, title: str, raw: str, category: int | None = None) -> dict[str, Any]:
         csrf = self._get_csrf()
         data: dict[str, Any] = {"title": title, "raw": raw}
         if category is not None:
             data["category"] = category
+        stage.set("create")
         resp = self.session.post(
             self.abs_url("/posts.json"),
             data=data,
@@ -134,6 +135,4 @@ class DayNhauHocClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        if resp.status_code >= 400:
-            raise ForumClientError(f"daynhauhoc: Create post failed ({resp.status_code}): {resp.text[:250]}")
-        return {"app": self.app_name, "action": "create_post", "response": resp.json()}
+        return {"app": self.app_name, "action": "create_post", "response": write_json(resp)}

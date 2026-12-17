@@ -7,6 +7,7 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
+from apps.diagnostics import ToolFailure, stage, write_json
 from apps.common import BaseForumClient, ForumClientError
 
 
@@ -133,17 +134,18 @@ class XenForoClient(BaseForumClient):
         full_url = thread_url if thread_url.startswith("http") else self.abs_url(thread_url)
         soup = self.get_soup(full_url)
         if not self.is_logged_in(soup):
-            raise ForumClientError(f"{self.app_name}: Not logged in. Run login or load cookies first.")
+            raise ToolFailure("AUTH_REQUIRED")
 
         form = soup.select_one("form[action*='add-reply']")
         if not form:
-            raise ForumClientError(f"{self.app_name}: Reply form not found on {full_url}")
+            raise ToolFailure("FORM_MISSING")
 
         token_el = form.find("input", {"name": "_xfToken"}) or soup.find("input", {"name": "_xfToken"})
         if not token_el:
-            raise ForumClientError(f"{self.app_name}: _xfToken not found for reply")
+            raise ToolFailure("FORM_TOKEN_MISSING")
 
         action_url = self.abs_url(form.get("action", ""))
+        stage.set("comment")
         resp = self.session.post(
             action_url,
             data={
@@ -159,34 +161,26 @@ class XenForoClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        resp.raise_for_status()
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = {"status": "ok", "url": resp.url}
+        payload = write_json(resp)
         return {"app": self.app_name, "action": "comment", "thread_url": full_url, "response": payload}
 
     def create_post(self, forum_path: str, title: str, message: str) -> dict[str, Any]:
         post_thread_url = self.abs_url(forum_path.rstrip("/") + "/post-thread")
         resp_get = self.session.get(post_thread_url, timeout=self.timeout)
-        if resp_get.status_code == 403:
-            raise ForumClientError(
-                f"{self.app_name}: No permission to create thread at {post_thread_url} (HTTP 403). "
-                "Account may need verification or a different forum node."
-            )
         resp_get.raise_for_status()
         soup = BeautifulSoup(resp_get.text, "lxml")
         if not self.is_logged_in(soup):
-            raise ForumClientError(f"{self.app_name}: Not logged in. Run login or load cookies first.")
+            raise ToolFailure("AUTH_REQUIRED")
 
         form = soup.select_one("form[action*='post-thread']")
         if not form:
-            raise ForumClientError(f"{self.app_name}: post-thread form not found at {post_thread_url}")
+            raise ToolFailure("FORM_MISSING")
         token_el = form.find("input", {"name": "_xfToken"}) or soup.find("input", {"name": "_xfToken"})
         if not token_el:
-            raise ForumClientError(f"{self.app_name}: _xfToken not found for create_post")
+            raise ToolFailure("FORM_TOKEN_MISSING")
 
         action_url = self.abs_url(form.get("action", ""))
+        stage.set("create")
         resp = self.session.post(
             action_url,
             data={
@@ -203,9 +197,5 @@ class XenForoClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        resp.raise_for_status()
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = {"status": "ok", "url": resp.url}
+        payload = write_json(resp)
         return {"app": self.app_name, "action": "create_post", "forum": forum_path, "response": payload}

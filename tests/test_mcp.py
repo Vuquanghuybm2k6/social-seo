@@ -23,7 +23,7 @@ class TestMCP(unittest.TestCase):
             with self.subTest(app=app):
                 info = execute_tool("forum_list_posts", dict(app=app, mode="capabilities"))
                 self.assertEqual(set(info["tools"]), {t["name"] for t in MCP_TOOLS[:4]})
-                args = dict(app=app, target="42", title="Title", message="Body")
+                args = dict(app=app, cookies=[dict(name="test", value="mock")], target="42", title="Title", message="Body")
                 for method in ("list_posts", "get_post", "comment", "create_post"):
                     with patch.object(cls, method, autospec=True, return_value=[]) as call:
                         execute_tool("forum_" + method, args)
@@ -42,7 +42,7 @@ class TestMCP(unittest.TestCase):
             patch.object(APPS["viblo"], "create_post", autospec=True) as call,
             patch.object(APPS["viblo"], "load_cookies"),
         ):
-            execute_tool("forum_create_post", dict(app="viblo", title="Title", message="Body",
+            execute_tool("forum_create_post", dict(app="viblo", cookies=[dict(name="test", value="mock")], title="Title", message="Body",
                                                    publish=False, tags=["python"], category_id=3))
             self.assertEqual(call.call_args.kwargs, dict(publish=False, tags=["python"], category_id=3))
 

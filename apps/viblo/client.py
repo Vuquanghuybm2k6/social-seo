@@ -7,6 +7,7 @@ from urllib.parse import unquote
 
 from bs4 import BeautifulSoup
 
+from apps.diagnostics import ToolFailure, stage, write_json
 from apps.common import BaseForumClient, ForumClientError
 
 
@@ -121,15 +122,14 @@ class VibloClient(BaseForumClient):
         slug = self._extract_slug(target)
         headers = self._xsrf_headers(f"{self.base_url}/p/{slug}")
 
+        stage.set("comment")
         resp = self.session.post(
             f"{self.base_url}/api/posts/{slug}/comments",
             json={"comment_contents": message},
             headers=headers,
             timeout=self.timeout,
         )
-        if resp.status_code >= 400:
-            raise ForumClientError(f"viblo: Comment failed ({resp.status_code}): {resp.text[:250]}")
-        return {"app": self.app_name, "action": "comment", "slug": slug, "response": resp.json()}
+        return {"app": self.app_name, "action": "comment", "slug": slug, "response": write_json(resp)}
 
     def create_post(
         self,
@@ -149,29 +149,29 @@ class VibloClient(BaseForumClient):
             "locale": locale,
             "licence": "all",
         }
+        stage.set("create")
         resp = self.session.post(
             f"{self.base_url}/api/new-post",
             json=payload,
             headers=headers,
             timeout=self.timeout,
         )
-        if resp.status_code >= 400:
-            raise ForumClientError(f"viblo: Create post failed ({resp.status_code}): {resp.text[:300]}")
-        created = resp.json()
+        created = write_json(resp)
         post_obj = created.get("post") or created.get("data") or created
         slug = post_obj.get("slug") or post_obj.get("hash_id")
 
         pub_res: Any = None
-        if publish and slug:
+        if not slug:
+            raise ToolFailure("UNCONFIRMED_RESPONSE")
+        if publish:
+            stage.set("publish")
             rp = self.session.post(
                 f"{self.base_url}/api/posts/{slug}/publish",
                 json=payload,
                 headers=headers,
                 timeout=self.timeout,
             )
-            if rp.status_code >= 400:
-                raise ForumClientError(f"viblo: Publish failed ({rp.status_code}): {rp.text[:300]}")
-            pub_res = rp.json()
+            pub_res = write_json(rp)
 
         return {
             "app": self.app_name,

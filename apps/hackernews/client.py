@@ -7,6 +7,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
+from apps.diagnostics import ToolFailure, check_login_redirect, stage
 from apps.common import BaseForumClient, ForumClientError
 
 
@@ -61,7 +62,7 @@ class HackerNewsClient(BaseForumClient):
             return int(s)
         m = re.search(r"id=(\d+)", s)
         if not m:
-            raise ForumClientError(f"hackernews: Cannot parse item id from {target!r}")
+            raise ToolFailure("INVALID_TARGET")
         return int(m.group(1))
 
     def get_post(self, target: str | int, max_comments: int = 10) -> dict[str, Any]:
@@ -92,7 +93,8 @@ class HackerNewsClient(BaseForumClient):
         soup = self.get_soup(f"{self.base_url}/submit")
         fnid_el = soup.find("input", {"name": "fnid"})
         if not fnid_el:
-            raise ForumClientError("hackernews: fnid not found on /submit (are you logged in?)")
+            raise ToolFailure("FORM_TOKEN_MISSING")
+        stage.set("create")
         resp = self.session.post(
             f"{self.base_url}/r",
             data={
@@ -106,6 +108,7 @@ class HackerNewsClient(BaseForumClient):
             timeout=self.timeout,
             allow_redirects=True,
         )
+        check_login_redirect(resp)
         resp.raise_for_status()
         return {"app": self.app_name, "action": "create_post", "url": resp.url}
 
@@ -115,7 +118,8 @@ class HackerNewsClient(BaseForumClient):
         soup = self.get_soup(item_url)
         hmac_el = soup.find("input", {"name": "hmac"})
         if not hmac_el:
-            raise ForumClientError("hackernews: hmac not found (are you logged in?)")
+            raise ToolFailure("FORM_TOKEN_MISSING")
+        stage.set("comment")
         resp = self.session.post(
             f"{self.base_url}/comment",
             data={
@@ -128,5 +132,6 @@ class HackerNewsClient(BaseForumClient):
             timeout=self.timeout,
             allow_redirects=True,
         )
+        check_login_redirect(resp)
         resp.raise_for_status()
         return {"app": self.app_name, "action": "comment", "item_id": item_id, "url": resp.url}

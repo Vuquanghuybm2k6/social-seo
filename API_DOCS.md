@@ -28,6 +28,24 @@ Các yêu cầu cùng host hoặc không gửi Origin vẫn được chấp nh�
 thành danh sách origin cách nhau bằng dấu phẩy, ví dụ `https://app.example.com,http://localhost:3000`.
 Không thêm đường dẫn hay dấu gạch chéo cuối. Triển khai lại sau khi đổi biến.
 
+### Tra cứu lỗi MCP
+
+Khi tool báo lỗi, đọc JSON trong `result.content[0].text`. Tìm `trace_id` trong Vercel Logs.
+Nếu RedAI chỉ hiện `SKILL_EXECUTION_FAILED`, tìm `mcp_failure` theo giờ gọi, tên tool và app.
+Mã theo dõi do MCP tạo riêng cho từng lần gọi, khác với `tool_call_id` của RedAI.
+Log chẩn đoán bỏ qua tham số, URL, nội dung phản hồi, cookie và token.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `stage` | `validate` kiểm tra đối số, `prepare` chuẩn bị, `read` đọc, `comment` bình luận, `create` tạo bài, `publish` xuất bản |
+| `effect: not_sent` | Chưa gửi thao tác ghi tới diễn đàn |
+| `effect: unknown` | Kiểm tra bài và bình luận trên diễn đàn trước khi thử lại |
+| `created: true` | Viblo đã trả mã bài, bước xuất bản chưa được xác nhận. Kiểm tra cả bản nháp và bài đã xuất bản |
+| `AUTH_REQUIRED` | Thiếu phiên đăng nhập, bị chuyển sang trang đăng nhập hoặc nhận HTTP 401 |
+| `ACCESS_DENIED` | Máy chủ từ chối với HTTP 403. Mã này không xác định lý do cụ thể |
+| `FORM_TOKEN_MISSING` | Không tìm thấy thông tin xác thực biểu mẫu. Có thể do phiên hoặc giao diện thay đổi |
+| `UNCONFIRMED_RESPONSE` | Phản hồi không đủ để xác nhận kết quả |
+
 ## 1. Nhóm đã đóng gói thành app trong `apps/`
 
 | App | Domain | Nền tảng / API | Tài liệu / Endpoint chính |

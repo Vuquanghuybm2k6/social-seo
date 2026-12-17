@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from apps.common import BaseForumClient
+from apps.diagnostics import ToolFailure, check_login_redirect, failure_report, stage
 from apps.discourse_base import DiscourseClient
 from apps.xenforo_base import XenForoClient
 from apps.link_manager import ContentSuggester, LinkMonitor
@@ -171,6 +172,15 @@ def _load_client(app_name: str, cookies: list[dict[str, Any]] | None = None) -> 
     return client
 
 
+def _write_client(args):
+    client = _load_client(args["app"], args.get("cookies"))
+    if not client.session.cookies:
+        raise ToolFailure("AUTH_REQUIRED")
+    client.session.hooks["response"].append(check_login_redirect)
+    stage.set("prepare")
+    return client
+
+
 def execute_tool(name: str, args: dict[str, Any]) -> Any:
     if name == "forum_list_posts":
         mode = args.get("mode", "posts")
@@ -184,7 +194,7 @@ def execute_tool(name: str, args: dict[str, Any]) -> Any:
         page = max(1, int(args.get("page", 1)))
         limit = int(args.get("limit", 10))
         if not 1 <= limit <= 100:
-            raise ValueError("limit must be between 1 and 100")
+            raise ToolFailure("INVALID_ARGUMENTS")
         if isinstance(c, DiscourseClient) or c.app_name == "daynhauhoc":
             page -= 1
         if c.app_name in ("hackernews", "tinhte", "viblo"):
@@ -195,15 +205,22 @@ def execute_tool(name: str, args: dict[str, Any]) -> Any:
         fields = app_info(c.app_name)["tools"][name]
         return c.get_post(args["target"], **{k: args[k] for k in fields if k != "target" and k in args})
     if name == "forum_comment":
-        c = _load_client(args["app"], args.get("cookies"))
+        c = _write_client(args)
         return c.comment(args["target"], args["message"])  # type: ignore[attr-defined]
     if name == "forum_create_post":
-        c = _load_client(args["app"], args.get("cookies"))
         title, message = args["title"], args["message"]
         target = str(args.get("target", "")).strip()
         options = {k: args[k] for k in VIBLO_OPTIONS if k in args}
-        if options and c.app_name != "viblo":
+        app = args["app"]
+        if app == "tinhte" and not target.isdigit():
+            raise ToolFailure("INVALID_TARGET")
+        if issubclass(APPS[app], XenForoClient) and not target:
+            raise ToolFailure("INVALID_TARGET")
+        if (issubclass(APPS[app], DiscourseClient) or app == "daynhauhoc") and target and not target.isdigit():
+            raise ToolFailure("INVALID_TARGET")
+        if options and app != "viblo":
             raise ValueError("Viblo options supplied for a different app")
+        c = _write_client(args)
         if c.app_name == "hackernews":
             return c.create_post(title, message)
         if c.app_name == "viblo":
@@ -222,6 +239,53 @@ def execute_tool(name: str, args: dict[str, Any]) -> Any:
     raise ValueError(f"Unknown tool: {name}")
 
 
+SCHEMAS = {t["name"]: t["inputSchema"] for t in MCP_TOOLS}
+
+
+def run_tool(name, args):
+    """Return (value, diagnostic) for either transport. Reset state after each call."""
+    token = stage.set("validate")
+    tool = name if isinstance(name, str) and name in SCHEMAS else None
+    app = args.get("app") if isinstance(args, dict) else None
+    app = app if isinstance(app, str) and app in APPS else None
+    try:
+        if not tool or not isinstance(args, dict):
+            raise ToolFailure("INVALID_ARGUMENTS")
+        schema = SCHEMAS[tool]
+        if "app" in schema["properties"] and not app and not (
+            tool == "forum_list_posts" and args.get("mode") == "list_apps"
+        ):
+            raise ToolFailure("INVALID_APP")
+        for key in schema.get("required", []):
+            if not isinstance(args.get(key), str) or not args[key].strip():
+                raise ToolFailure("INVALID_ARGUMENTS")
+        for key, field in schema["properties"].items():
+            if key not in args:
+                continue
+            value = args[key]
+            expected = {"integer": int, "string": str, "boolean": bool, "array": list}[field["type"]]
+            if type(value) is not expected or ("enum" in field and value not in field["enum"]):
+                raise ToolFailure("INVALID_ARGUMENTS")
+            if expected is int and value < field.get("minimum", 1):
+                raise ToolFailure("INVALID_ARGUMENTS")
+        if not isinstance(args.get("tags", []), list) or not all(isinstance(t, str) for t in args.get("tags", [])):
+            raise ToolFailure("INVALID_ARGUMENTS")
+        if not isinstance(args.get("cookies", []), list):
+            raise ToolFailure("INVALID_ARGUMENTS")
+        for item in args.get("cookies", []):
+            if not isinstance(item, dict) or not all(
+                isinstance(item.get(k), str) for k in ("name", "value")
+            ) or not all(isinstance(item.get(k, ""), str) for k in ("domain", "path")):
+                raise ToolFailure("INVALID_ARGUMENTS")
+        if tool not in ("forum_comment", "forum_create_post"):
+            stage.set("read")
+        return execute_tool(tool, args), None
+    except Exception as exc:
+        return None, failure_report(exc, tool, app)
+    finally:
+        stage.reset(token)
+
+
 def handle_rpc(data: dict[str, Any]) -> dict[str, Any] | None:
     method = data.get("method")
     if "id" not in data:
@@ -232,17 +296,18 @@ def handle_rpc(data: dict[str, Any]) -> dict[str, Any] | None:
         version = params.get("protocolVersion")
         result = {"protocolVersion": version if version in VERSIONS else VERSIONS[0],
                   "capabilities": {"tools": {}},
-                  "serverInfo": {"name": "redai-social-seo", "version": "1.1.0"}}
+                  "serverInfo": {"name": "redai-social-seo", "version": "1.2.0"}}
     elif method == "ping":
         result = {}
     elif method == "tools/list":
         result = {"tools": MCP_TOOLS}
     elif method == "tools/call":
-        try:
-            value = execute_tool(params["name"], params.get("arguments") or {})
-            result = {"content": [{"type": "text", "text": json.dumps(value, ensure_ascii=False)}]}
-        except Exception as exc:
-            result = {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
+        if not isinstance(params, dict):
+            params = {}
+        value, error = run_tool(params.get("name"), params.get("arguments", {}))
+        result = {"content": [{"type": "text", "text": json.dumps(error or value, ensure_ascii=False)}]}
+        if error:
+            result["isError"] = True
     else:
         return {**response, "error": {"code": -32601, "message": f"Method not found: {method}"}}
     return {**response, "result": result}
@@ -326,8 +391,8 @@ class handler(BaseHTTPRequestHandler):
             return
 
         # Generic /api/run
-        try:
-            res = execute_tool(data["tool"], data.get("arguments") or {})
-            self._send_json(200, {"ok": True, "result": res})
-        except Exception as exc:
-            self._send_json(400, {"ok": False, "error": str(exc)})
+        value, error = run_tool(data.get("tool"), data.get("arguments", {}))
+        if error:
+            self._send_json(400, {"ok": False, "error": error["code"], "diagnostic": error})
+        else:
+            self._send_json(200, {"ok": True, "result": value})

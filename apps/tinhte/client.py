@@ -8,6 +8,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup
 
+from apps.diagnostics import ToolFailure, stage, write_json
 from apps.common import BaseForumClient, ForumClientError
 
 
@@ -85,7 +86,7 @@ class TinhteClient(BaseForumClient):
             return int(s)
         m = re.search(r"\.(\d+)/?$", s) or re.search(r"/threads/(?:[^/]+\.)?(\d+)", s)
         if not m:
-            raise ForumClientError(f"tinhte: Cannot parse thread_id from {target!r}")
+            raise ToolFailure("INVALID_TARGET")
         return int(m.group(1))
 
     def get_post(self, target: str | int, page: int = 1, limit: int = 20) -> dict[str, Any]:
@@ -119,8 +120,9 @@ class TinhteClient(BaseForumClient):
         soup = self.get_soup(thread_url)
         token_el = soup.find("input", {"name": "_xfToken"})
         if not token_el:
-            raise ForumClientError("tinhte: _xfToken not found (are you logged in?)")
+            raise ToolFailure("FORM_TOKEN_MISSING")
 
+        stage.set("comment")
         resp = self.session.post(
             self.abs_url(f"/threads/{thread_id}/add-reply"),
             data={
@@ -136,32 +138,24 @@ class TinhteClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        resp.raise_for_status()
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = {"status": "ok", "url": resp.url}
+        payload = write_json(resp)
         return {"app": self.app_name, "action": "comment", "thread_id": thread_id, "response": payload}
 
     def create_post(self, forum_id: str | int, title: str, message: str) -> dict[str, Any]:
         fid = str(forum_id).strip()
         create_url = self.abs_url(f"/forums/{fid}/create-thread")
         resp_get = self.session.get(create_url, timeout=self.timeout)
-        if resp_get.status_code == 403:
-            raise ForumClientError(
-                f"tinhte: No permission to create thread in forum {fid} (HTTP 403). "
-                "Account may need verification at https://tinhte.vn/xacthuc."
-            )
         resp_get.raise_for_status()
         soup = BeautifulSoup(resp_get.text, "lxml")
         form = soup.find("form", action=lambda x: x and "add-thread" in x)
         if not form:
-            raise ForumClientError(f"tinhte: add-thread form not found at {create_url}")
+            raise ToolFailure("FORM_MISSING")
         token_el = form.find("input", {"name": "_xfToken"}) or soup.find("input", {"name": "_xfToken"})
         if not token_el:
-            raise ForumClientError("tinhte: _xfToken not found for create_post")
+            raise ToolFailure("FORM_TOKEN_MISSING")
 
         action_url = self.abs_url(form.get("action", ""))
+        stage.set("create")
         resp = self.session.post(
             action_url,
             data={
@@ -178,9 +172,5 @@ class TinhteClient(BaseForumClient):
             },
             timeout=self.timeout,
         )
-        resp.raise_for_status()
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = {"status": "ok", "url": resp.url}
+        payload = write_json(resp)
         return {"app": self.app_name, "action": "create_post", "forum_id": fid, "response": payload}
