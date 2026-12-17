@@ -60,6 +60,23 @@ class TestMCP(unittest.TestCase):
             thread.start()
             try:
                 url = f"http://127.0.0.1:{server.server_port}/mcp"
+                for origin in ("https://redai.vn", "https://app.redai.vn", "https://a.b.redai.vn"):
+                    with self.subTest(origin=origin):
+                        preflight = {"Origin": origin, "Access-Control-Request-Method": "POST",
+                                     "Access-Control-Request-Headers": "content-type,mcp-protocol-version"}
+                        r = requests.options(url, headers=preflight, timeout=3)
+                        self.assertEqual(r.status_code, 204)
+                        self.assertEqual(r.headers["Access-Control-Allow-Origin"], origin)
+                        r = requests.post(url, headers={"Origin": origin},
+                                          json=dict(jsonrpc="2.0", method="tools/list", id=1), timeout=3)
+                        self.assertEqual(r.headers["Access-Control-Allow-Origin"], origin)
+                        self.assertEqual(r.json()["result"]["tools"], MCP_TOOLS)
+                for origin in ("http://redai.vn", "https://notredai.vn", "https://redai.vn.example",
+                               "https://redai.vn@other.example", "https://redai.vn:8080"):
+                    with self.subTest(origin=origin):
+                        r = requests.options(url, headers={"Origin": origin}, timeout=3)
+                        self.assertEqual(r.status_code, 403)
+                        self.assertNotIn("Access-Control-Allow-Origin", r.headers)
                 headers = {"Origin": "https://client.example"}
                 r = requests.options(url, headers=headers, timeout=3)
                 self.assertEqual(r.status_code, 204)

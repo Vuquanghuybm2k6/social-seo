@@ -22,10 +22,11 @@ XenForo cần `target` là đường dẫn chuyên mục, Tinhte cần ID diễn
 Hacker News và Viblo không cần `target`. Viblo nhận thêm `tags`, `category_id`, `locale` và `publish`.
 Viblo mặc định xuất bản ngay. Đặt `publish` thành `false` để tạo bản nháp.
 
-Nếu frontend gọi từ tên miền khác, đặt biến môi trường `MCP_ALLOWED_ORIGINS` trên Vercel
+API cho phép sẵn `https://redai.vn` và các tên miền con HTTPS của `redai.vn` trên cổng 443.
+Các yêu cầu cùng host hoặc không gửi Origin vẫn được chấp nhận.
+Để cho phép thêm frontend khác, đặt biến môi trường `MCP_ALLOWED_ORIGINS` trên Vercel
 thành danh sách origin cách nhau bằng dấu phẩy, ví dụ `https://app.example.com,http://localhost:3000`.
 Không thêm đường dẫn hay dấu gạch chéo cuối. Triển khai lại sau khi đổi biến.
-Mặc định chỉ cho phép cùng host hoặc client không gửi Origin.
 
 ## 1. Nhóm đã đóng gói thành app trong `apps/`
 

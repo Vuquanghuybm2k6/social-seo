@@ -6,6 +6,7 @@ import importlib
 import inspect
 import json
 import os
+import re
 from urllib.parse import urlsplit
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -247,6 +248,12 @@ def handle_rpc(data: dict[str, Any]) -> dict[str, Any] | None:
     return {**response, "result": result}
 
 
+REDAI_ORIGIN = re.compile(
+    r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*redai\.vn(?::443)?",
+    re.ASCII | re.IGNORECASE,
+)
+
+
 class handler(BaseHTTPRequestHandler):
     def _check_origin(self) -> bool:
         origin = self.headers.get("Origin")
@@ -254,7 +261,8 @@ class handler(BaseHTTPRequestHandler):
             return True
         allowed = {x.strip() for x in os.getenv("MCP_ALLOWED_ORIGINS", "").split(",")}
         host = self.headers.get("Host")
-        if origin in allowed or origin in (f"https://{host}", f"http://{host}"):
+        if (REDAI_ORIGIN.fullmatch(origin) or origin in allowed
+                or origin in (f"https://{host}", f"http://{host}")):
             self.allowed_origin = origin
             return True
         self.send_error(403, "Origin not allowed")
