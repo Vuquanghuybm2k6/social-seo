@@ -20,10 +20,11 @@ disable-model-invocation: true
 
 Before running `post` or `comment` on any forum, you MUST follow these rules:
 
-1. **Read context first (`get`)**: Always run `get` on the target thread/post to read the title, body, and existing comments before writing a comment. Your comment must directly address the post's topic or the specific user comment you are replying to.
-2. **Natural, relevant linking only**: Only attach `--website` or `--ref-ids` when the target link is genuinely relevant to the discussion. Never force or spam unrelated links into off-topic threads.
-3. **Match the platform's topic & language (`list`)**: Before creating a new post (`post`), run `list` to check recent threads, language (Vietnamese vs. English), tone, and the appropriate category/node (`--target`).
-4. **Preview before publishing**: Use `suggest` and `--preview` to verify the final text and references before publishing.
+1. **Pick AI/Automation-relevant threads first (`list` + `get`)**: Do NOT blindly comment on the first random thread (e.g., music, cooking, unrelated support). Scan `list` results to find a thread whose topic genuinely relates to AI, automation, workflows, productivity, or software—or create a new thread in the appropriate category.
+2. **Read context first (`get`)**: Always run `get` on the target thread/post to read the title, body, and existing comments before writing. Your comment must directly address the post's specific points or the user comment you are replying to.
+3. **Weave the target link (`https://redai.vn` or Tier 1 URL) naturally**: Include the link as a genuinely helpful reference tied to the discussion, never as a generic copy-paste template. On strict Discourse sites with `trust_level_0`, prefer Tier 2 cross-links or build 1-2 non-link replies first to avoid automated spam flags.
+4. **Match the platform's topic & language (`list`)**: Match the forum's language (Vietnamese vs. English), tone, and category/node (`--target`).
+5. **Preview before publishing**: Use `suggest` and `--preview` to verify the final text and references before publishing.
 
 Each supported forum is packaged as an independent Python app under `apps/`:
 
