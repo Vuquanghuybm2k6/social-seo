@@ -172,7 +172,7 @@ class handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
         data = json.loads(raw)
 
-        if self.path.startswith("/mcp"):
+        if self.path.startswith("/mcp") or ("jsonrpc" in data and "method" in data):
             rpc_id = data.get("id")
             method = data.get("method")
             params = data.get("params") or {}
