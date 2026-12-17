@@ -1,5 +1,32 @@
 # Tài liệu API các diễn đàn (từ `list các bài diễn đàn.docx`)
 
+## MCP trên Vercel
+
+Kết nối bằng Streamable HTTP tại `/mcp`. Dùng `GET /` để kiểm tra trạng thái.
+Server trả JSON qua POST và trả HTTP 405 cho GET tại `/mcp` vì không mở luồng SSE.
+MCP qua stdio dùng cùng 6 tool với HTTP.
+
+Các ví dụ dưới đây là đối số của tool `forum_list_posts`.
+
+| Mục đích | Đối số JSON |
+|---|---|
+| Liệt kê app | `{"mode":"list_apps"}` |
+| Xem chức năng và tham số | `{"mode":"capabilities","app":"viblo"}` |
+| Đọc danh sách bài viết | `{"app":"hackernews","page":1,"limit":5}` |
+
+Các tool theo app có danh sách tên hợp lệ trong `inputSchema.properties.app.enum`.
+Chế độ `capabilities` mô tả chức năng trong mã nguồn, không kiểm tra quyền của tài khoản.
+
+Khi gọi `forum_create_post`, truyền `app`, `title`, `message` và thông tin đăng nhập theo yêu cầu của diễn đàn.
+XenForo cần `target` là đường dẫn chuyên mục, Tinhte cần ID diễn đàn và Discourse nhận ID chuyên mục tùy chọn.
+Hacker News và Viblo không cần `target`. Viblo nhận thêm `tags`, `category_id`, `locale` và `publish`.
+Viblo mặc định xuất bản ngay. Đặt `publish` thành `false` để tạo bản nháp.
+
+Nếu frontend gọi từ tên miền khác, đặt biến môi trường `MCP_ALLOWED_ORIGINS` trên Vercel
+thành danh sách origin cách nhau bằng dấu phẩy, ví dụ `https://app.example.com,http://localhost:3000`.
+Không thêm đường dẫn hay dấu gạch chéo cuối. Triển khai lại sau khi đổi biến.
+Mặc định chỉ cho phép cùng host hoặc client không gửi Origin.
+
 ## 1. Nhóm đã đóng gói thành app trong `apps/`
 
 | App | Domain | Nền tảng / API | Tài liệu / Endpoint chính |
