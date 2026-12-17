@@ -179,6 +179,10 @@ class handler(BaseHTTPRequestHandler):
             if method == "initialize":
                 self._send_json(200, {"jsonrpc": "2.0", "id": rpc_id, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "redai-social-seo", "version": "1.0.0"}}})
                 return
+            if method and method.startswith("notifications/"):
+                self.send_response(202)
+                self.end_headers()
+                return
             if method == "tools/list":
                 self._send_json(200, {"jsonrpc": "2.0", "id": rpc_id, "result": {"tools": MCP_TOOLS}})
                 return
