@@ -20,11 +20,10 @@ disable-model-invocation: true
 
 Before running `post` or `comment` on any forum, you MUST follow these rules:
 
-1. **Pick AI/Automation-relevant threads first (`list` + `get`)**: Do NOT blindly comment on the first random thread (e.g., music, cooking, unrelated support). Scan `list` results to find a thread whose topic genuinely relates to AI, automation, workflows, productivity, or software—or create a new thread in the appropriate category.
-2. **Read context first (`get`)**: Always run `get` on the target thread/post to read the title, body, and existing comments before writing. Your comment must directly address the post's specific points or the user comment you are replying to.
-3. **Weave the target link (`https://redai.vn` or Tier 1 URL) naturally**: Include the link as a genuinely helpful reference tied to the discussion, never as a generic copy-paste template. On strict Discourse sites with `trust_level_0`, prefer Tier 2 cross-links or build 1-2 non-link replies first to avoid automated spam flags.
-4. **Match the platform's topic & language (`list`)**: Match the forum's language (Vietnamese vs. English), tone, and category/node (`--target`).
-5. **Preview before publishing**: Use `suggest` and `--preview` to verify the final text and references before publishing.
+1. **Read full context first (`get`)**: You can comment on any target thread/post, but you MUST call `get` first to read the title, body, and existing comments. Your comment must directly address the post's actual subject (whether it is tech, music, cooking, finance, etc.) or the specific user comment you are replying to.
+2. **Bridge naturally to `https://redai.vn` (or Tier 1 URL)**: Write a genuinely helpful, topic-specific comment first, then connect naturally to `https://redai.vn` (e.g., as a workflow/AI assistant tool for organizing notes, automating tasks, or researching that topic). NEVER use a generic copy-paste template.
+3. **Match the platform's topic & language (`list`)**: Match the forum's language (Vietnamese vs. English), tone, and category/node (`--target`).
+4. **Preview before publishing**: Use `suggest` and `--preview` to verify the final text and references before publishing.
 
 Each supported forum is packaged as an independent Python app under `apps/`:
 
