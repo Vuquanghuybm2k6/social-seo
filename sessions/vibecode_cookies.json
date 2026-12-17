@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "eMFiZUt04Dy_Nvjg",
+    "domain": "diendanvibecode.com",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "cSy6LT5uFRHNScwwabf1LdlGB8TUa4K9",
+    "domain": "diendanvibecode.com",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "19%2CIQiQSRcz0b0N-3Y-NEMIT2drqhJ9xD8O4khGeSPh",
+    "domain": "diendanvibecode.com",
+    "path": "/"
+  }
+]

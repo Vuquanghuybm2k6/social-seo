@@ -1,0 +1,8 @@
+[
+  {
+    "name": "remember_user_token",
+    "value": "eyJfcmFpbHMiOnsibWVzc2FnZSI6IlcxczBNekEzT1RJMVhTd2lhWFZVT0UxTU5rRnpNbmhvYTA1cllqaGFXRzRpTENJeE56azNOREV6TnpreExqa3pNelV4TnpJaVhRPT0iLCJleHAiOiIyMDI3LTA2LTE2VDA5OjM2OjMxLjkzM1oiLCJwdXIiOiJjb29raWUucmVtZW1iZXJfdXNlcl90b2tlbiJ9fQ%3D%3D--b91bb123639be6a7954456f67c3e2aba0e2f5883",
+    "domain": "dev.to",
+    "path": "/"
+  }
+]

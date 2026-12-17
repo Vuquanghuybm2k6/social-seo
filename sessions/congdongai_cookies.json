@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "lNM9jRdOTrrZhzjI",
+    "domain": "congdongai.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "z-SH7DstdwwRQYuDD5HLWWTTz1fxqyVo",
+    "domain": "congdongai.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "3302%2CJE7Qc9-HnjSUmXTSLVEV62b77vRjO-bOrS4Mh7hR",
+    "domain": "congdongai.vn",
+    "path": "/"
+  }
+]

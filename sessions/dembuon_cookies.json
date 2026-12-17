@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "EFxEJUyJkpH-teiv",
+    "domain": "dembuon.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "glEUChnkJrgQlB94ISF_0vCQ4843j2yf",
+    "domain": "dembuon.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "256129%2CGotSzK9I1kDHvKs9nrDuPP-X_jxMGAxqbaUJniu5",
+    "domain": "dembuon.vn",
+    "path": "/"
+  }
+]

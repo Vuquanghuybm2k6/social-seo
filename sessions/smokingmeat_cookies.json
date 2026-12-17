@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "m8AatNBm5i_HcWtn",
+    "domain": "www.smokingmeatforums.com",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "Nx9njJEbTzl7VG-Dlfc8j5iK19xAi3Ha",
+    "domain": "www.smokingmeatforums.com",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "304713%2CbhQN8vKCVBxGy-zl-Z_FsHmUkoJ-RVJ3d3EtwxXr",
+    "domain": "www.smokingmeatforums.com",
+    "path": "/"
+  }
+]

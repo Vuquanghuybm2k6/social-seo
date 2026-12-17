@@ -21,7 +21,34 @@ class ToolFailure(ForumClientError):
 SAFE_CODES = frozenset({
     "AUTH_REQUIRED", "FORM_MISSING", "FORM_TOKEN_MISSING", "INVALID_TARGET",
     "INVALID_ARGUMENTS", "INVALID_APP", "UNCONFIRMED_RESPONSE", "UPSTREAM_REJECTED",
+    "CAPTCHA_REQUIRED",
 })
+
+
+class CaptchaRequired(ToolFailure):
+    def __init__(self, status):
+        super().__init__("CAPTCHA_REQUIRED")
+        self.status = status
+
+
+def _check_verification(response):
+    if response.headers.get("cf-mitigated", "").lower() == "challenge":
+        raise CaptchaRequired(response.status_code)
+    if not response.headers.get("Content-Type", "").lower().startswith("application/json"):
+        return
+    try:
+        data = response.json()
+    except ValueError:
+        return
+    if not isinstance(data, dict):
+        return
+    error = data.get("error")
+    if isinstance(error, dict):
+        error = error.get("code")
+    if (data.get("captcha_required") is True or data.get("captchaRequired") is True
+            or any(isinstance(code, str) and code.lower() in ("captcha_required", "captcha_failed")
+                   for code in (data.get("code"), error))):
+        raise CaptchaRequired(response.status_code)
 
 
 def _check_destination(url):
@@ -32,6 +59,7 @@ def _check_destination(url):
 
 
 def check_login_redirect(response, **kwargs):
+    _check_verification(response)
     _check_destination(response.url)
     _check_destination(response.headers.get("Location"))
     return response
@@ -58,7 +86,10 @@ def write_json(response):
 def failure_report(exc, tool, app):
     # Inputs tool/app must already be selected from the server registry.
     status = None
-    if isinstance(exc, ToolFailure) and str(exc) in SAFE_CODES:
+    if isinstance(exc, CaptchaRequired):
+        code = "CAPTCHA_REQUIRED"
+        status = exc.status
+    elif isinstance(exc, ToolFailure) and str(exc) in SAFE_CODES:
         code = str(exc)
     elif isinstance(exc, requests.HTTPError) and exc.response is not None:
         status = exc.response.status_code
@@ -86,5 +117,8 @@ def failure_report(exc, tool, app):
             report["hint"] = "Check drafts and published posts before any retry."
         elif report["effect"] == "unknown":
             report["hint"] = "Check the forum before any retry."
+    if code == "CAPTCHA_REQUIRED":
+        report["hint"] = ("Complete verification on the forum directly. "
+                          + report.get("hint", "Do not retry automatically."))
     logger.warning("mcp_failure %s", json.dumps(report))
     return report

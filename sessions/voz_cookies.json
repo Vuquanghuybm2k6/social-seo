@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "zKc0ucK9lRkeubvl",
+    "domain": "voz.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "rDmASLFWYUQJQWwAETO9sBWoxpu1ABpN",
+    "domain": "voz.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "2258543%2CEQULhVxgesQUKV2TPcgZNQP6Gpyn-jM4fYFV7LMw",
+    "domain": "voz.vn",
+    "path": "/"
+  }
+]

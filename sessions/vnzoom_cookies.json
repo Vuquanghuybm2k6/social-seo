@@ -1,0 +1,20 @@
+[
+  {
+    "name": "xf_csrf",
+    "value": "ceydJbndbldqcGNa",
+    "domain": "vn-z.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_session",
+    "value": "lNiwkHCE5EDKn2wAe84RExGJbYrYHGU4",
+    "domain": "vn-z.vn",
+    "path": "/"
+  },
+  {
+    "name": "xf_user",
+    "value": "355201%2C7xRaTkILUvu2envi7RDoToAOxtEOh-m-buXxQYYw",
+    "domain": "vn-z.vn",
+    "path": "/"
+  }
+]

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Đăng ký diễn đàn · Social SEO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:#152c38;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+main,header{width:min(1120px,94%);margin:auto}
+header,.line,.actions,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{padding:23px 0}
+.brand{font-weight:750;font-size:18px;letter-spacing:-.5px}
+.logo{display:inline-block;background:#006959;color:white;padding:5px 11px;border-radius:11px;margin-right:8px}
+button,input,select,.open{font:inherit;border:1px solid #cedadc;background:white;color:inherit;border-radius:9px;padding:9px 13px;min-height:40px}
+button,select,.open{cursor:pointer;font-weight:600}
+button:hover,.open:hover{filter:brightness(.95)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e8a239;outline-offset:2px}
+.hero{background:#103746;color:white;border-radius:19px;padding:26px 30px;display:grid;grid-template-columns:1.4fr 1fr;gap:32px;align-items:center}
+h1{font-size:29px;margin:0 0 6px;letter-spacing:-.7px}
+p{margin:4px 0}
+.hero p,.hero small{color:#d3e6eb}
+.hero button{margin-top:16px;color:#073934;background:#94edcc;border:none}
+.meter{height:10px;border-radius:10px;background:#315866;margin:10px 0;overflow:hidden}
+#bar{background:#94edcc;height:100%;width:0}
+#count{font-size:26px;font-weight:700}
+nav{margin:21px 0 12px}
+nav button{font-size:14px;background:none;border-color:transparent}
+nav button[aria-pressed=true]{background:#daeee8;color:#00584a;border-color:#b7dcd1}
+#search{margin-left:auto;width:245px}
+#status,#caption,footer,small{color:#526973;font-size:13px}
+#status{margin:10px 0}
+#status.warn{color:#932405;font-weight:650}
+.table{background:white;border:1px solid #dbe4e6;border-radius:14px;overflow:hidden;margin-top:8px}
+.row{display:grid;grid-template-columns:48px minmax(170px,1fr) 210px 155px;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid #e5ecee}
+.row:last-child{border:0}
+.labels{font-size:13px;font-weight:600;color:#4e626b;background:#eaf0f2}
+.row.current{box-shadow:inset 4px 0 #00826b;background:#f2fcf8}
+.index{color:#6a808b;font-variant-numeric:tabular-nums}
+.home{display:block;font-size:13px;color:#476477;text-decoration:none;overflow-wrap:anywhere}
+.home:hover{text-decoration:underline}
+.open{text-decoration:none;text-align:center;color:#fff;background:#006959;border-color:#006959;font-size:14px}
+select{width:100%;font-size:14px}
+select[data-s="1"]{color:#855210;background:#fff6df}
+select[data-s="2"]{color:#00644d;background:#e3f7ef}
+select[data-s="3"]{color:#63717a;background:#f1f3f6}
+.note{color:#975409;font-size:13px;margin-top:3px}
+.empty{padding:40px;text-align:center}
+footer{margin:18px 0 38px}
+@media(max-width:820px){.hero{grid-template-columns:1fr;gap:18px;padding:20px}.labels,.index{display:none}.row:not(.labels){grid-template-columns:minmax(0,1fr) auto;padding:15px;gap:10px}.site{grid-column:1/-1}#search{width:100%;order:-1}header{padding:14px 0}h1{font-size:24px}nav{gap:3px}nav button,select,.open{padding:8px;font-size:13px}}
+</style>
+<header>
+<div class="brand"><span class="logo">S</span>Social SEO</div>
+<div class="actions"><button id="backup">Sao lưu tiến độ</button><button id="restore">Khôi phục</button><input type="file" id="file" accept=".json" hidden></div>
+</header>
+<main>
+<section class="hero">
+<div><h1>Đăng ký diễn đàn</h1>
+<p>Mở từng trang, tự đăng ký và xác minh trên website. Quay lại đây để cập nhật trạng thái.</p>
+<button id="next">Mở trang tiếp theo ↗</button></div>
+<div><div class="line"><strong id="count"></strong><span id="percent"></span></div>
+<div class="meter"><div id="bar"></div></div>
+<small id="summary"></small></div>
+</section>
+<div id="status" role="status"></div>
+<nav id="filters" aria-label="Lọc trạng thái"><input type="search" id="search" placeholder="Tìm tên hoặc tên miền…" aria-label="Tìm diễn đàn"></nav>
+<div class="line"><span id="caption"></span><small>Nhấn tên miền để mở trang chủ</small></div>
+<section class="table" aria-label="Danh sách diễn đàn">
+<div class="row labels"><span>STT</span><span>Diễn đàn</span><span>Trạng thái</span><span>Thao tác</span></div>
+<div id="rows"></div>
+</section>
+<footer>Tiến độ chỉ lưu trong trình duyệt này. Hãy sao lưu trước khi di chuyển tệp hoặc đổi trình duyệt. Bảng chỉ lưu trạng thái và vị trí gần nhất, không thu thập mật khẩu, cookie hay OTP.</footer>
+</main>
+<script>
+'use strict';
+const sites=[
+["blender", "https://blenderartists.org", "https://blenderartists.org/signup"],
+["bubble", "https://forum.bubble.io", "https://forum.bubble.io/signup"],
+["cardano", "https://forum.cardano.org", "https://forum.cardano.org/signup"],
+["cartalk", "https://community.cartalk.com", "https://community.cartalk.com/signup"],
+["daynhauhoc", "https://daynhauhoc.com", "https://daynhauhoc.com/signup"],
+["dembuon", "https://dembuon.vn", "https://dembuon.vn/register/"],
+["diendan_it", "https://diendanit.net", "https://diendanit.net/register/"],
+["docker", "https://forums.docker.com", "https://forums.docker.com/signup"],
+["elastic", "https://discuss.elastic.co", "https://discuss.elastic.co/signup"],
+["elektronauts", "https://www.elektronauts.com", "https://www.elektronauts.com/signup"],
+["endeavouros", "https://forum.endeavouros.com", "https://forum.endeavouros.com/signup"],
+["ethereum", "https://ethereum-magicians.org", "https://ethereum-magicians.org/signup"],
+["fedora", "https://discussion.fedoraproject.org", "https://discussion.fedoraproject.org/signup"],
+["glide", "https://community.glideapps.com", "https://community.glideapps.com/signup"],
+["gnome", "https://discourse.gnome.org", "https://discourse.gnome.org/signup"],
+["godot", "https://forum.godotengine.org", "https://forum.godotengine.org/signup"],
+["grafana", "https://community.grafana.com", "https://community.grafana.com/signup"],
+["hackernews", "https://news.ycombinator.com", "https://news.ycombinator.com/login"],
+["handheld", "https://www.handheld.com.vn", "https://www.handheld.com.vn/register/"],
+["huggingface", "https://discuss.huggingface.co", "https://discuss.huggingface.co/signup"],
+["hungryonion", "https://www.hungryonion.org", "https://www.hungryonion.org/signup"],
+["intervals", "https://forum.intervals.icu", "https://forum.intervals.icu/signup"],
+["julia_lang", "https://discourse.julialang.org", "https://discourse.julialang.org/signup"],
+["jupyter", "https://discourse.jupyter.org", "https://discourse.jupyter.org/signup"],
+["kubernetes", "https://discuss.kubernetes.io", "https://discuss.kubernetes.io/signup"],
+["langchain", "https://forum.langchain.com", "https://forum.langchain.com/signup"],
+["letsencrypt", "https://community.letsencrypt.org", "https://community.letsencrypt.org/signup"],
+["logseq", "https://discuss.logseq.com", "https://discuss.logseq.com/signup"],
+["manjaro", "https://forum.manjaro.org", "https://forum.manjaro.org/signup"],
+["monzo", "https://community.monzo.com", "https://community.monzo.com/signup"],
+["mozilla", "https://discourse.mozilla.org", "https://discourse.mozilla.org/signup"],
+["n8n", "https://community.n8n.io", "https://community.n8n.io/signup"],
+["nextcloud", "https://help.nextcloud.com", "https://help.nextcloud.com/signup"],
+["nixos", "https://discourse.nixos.org", "https://discourse.nixos.org/signup"],
+["obsidian", "https://forum.obsidian.md", "https://forum.obsidian.md/signup"],
+["openai_community", "https://community.openai.com", "https://community.openai.com/signup"],
+["otofun", "https://www.otofun.net.vn", "https://www.otofun.net.vn/register/"],
+["otosaigon", "https://www.otosaigon.com", "https://www.otosaigon.com/register/"],
+["patientinfo", "https://community.patient.info", "https://community.patient.info/signup"],
+["postman", "https://community.postman.com", "https://community.postman.com/signup"],
+["python_org", "https://discuss.python.org", "https://discuss.python.org/signup"],
+["rust_lang", "https://users.rust-lang.org", "https://users.rust-lang.org/signup"],
+["shopify", "https://community.shopify.com", "https://community.shopify.com/signup"],
+["smokingmeat", "https://www.smokingmeatforums.com", "https://www.smokingmeatforums.com/register/"],
+["swapd", "https://swapd.co", "https://swapd.co/signup"],
+["swift_org", "https://forums.swift.org", "https://forums.swift.org/signup"],
+["techrum", "https://www.techrum.vn", "https://www.techrum.vn/register/"],
+["tinhte", "https://tinhte.vn", "https://tinhte.vn/register/"],
+["ubuntu", "https://discourse.ubuntu.com", "https://discourse.ubuntu.com/signup"],
+["unity", "https://discussions.unity.com", "https://discussions.unity.com/signup"],
+["vibecode", "https://diendanvibecode.com", "https://diendanvibecode.com/register/"],
+["viblo", "https://viblo.asia", "https://accounts.viblo.asia/register"],
+["vnzoom", "https://vn-z.vn", "https://vn-z.vn/register/"],
+["voz", "https://voz.vn", "https://voz.vn/register/"],
+["zig", "https://ziggit.dev", "https://ziggit.dev/signup"],
+["zwift", "https://forums.zwift.com", "https://forums.zwift.com/signup"],
+];
+const labels=['Chưa đăng ký','Chờ xác minh','Đã đăng ký','Bỏ qua'];
+const names={daynhauhoc:'Dạy Nhau Học',tinhte:'Tinh tế',dembuon:'Đêm Buồn',hackernews:'Hacker News',voz:'VOZ',openai_community:'OpenAI Community',otofun:'OTOFUN',n8n:'n8n',diendan_it:'Diễn đàn IT',handheld:'Handheld',vnzoom:'VN-Zoom',smokingmeat:'Smoking Meat',endeavouros:'EndeavourOS',huggingface:'Hugging Face',python_org:'Python.org',rust_lang:'Rust',swift_org:'Swift',cartalk:'Car Talk',julia_lang:'Julia'};
+const title=id=>names[id]||id.charAt(0).toUpperCase()+id.slice(1);
+const key='social-seo.signup.v1', $=id=>document.getElementById(id);
+let states=sites.map(()=>0), last=-1, filter=-1;
+function msg(t,w=false){$('status').textContent=t;$('status').className=w?'warn':''}
+function pack(){return {version:1,last:sites[last]?.[0]||null,states:Object.fromEntries(sites.map(([id],i)=>[id,states[i]]))}}
+function unpack(raw){
+ const a=JSON.parse(raw);
+ if(a.version!==1||!a.states||!sites.every(([id])=>[0,1,2,3].includes(a.states[id])))throw Error();
+ states=sites.map(([id])=>a.states[id]);last=sites.findIndex(([id])=>id===a.last)
+}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(pack()));msg('Đã lưu trên trình duyệt này.')}
+ catch{msg('Trình duyệt không lưu được tiến độ. Hãy bấm Sao lưu tiến độ trước khi đóng.',true)}
+}
+try{const raw=localStorage.getItem(key);if(raw)unpack(raw);msg('Trạng thái do bạn xác nhận. Mở trang không tự đánh dấu đã đăng ký.')}
+catch{msg('Không đọc được tiến độ. Bạn có thể khôi phục từ bản sao lưu.',true)}
+function link(url,txt,cls){
+ const a=document.createElement('a');a.href=url;a.textContent=txt;a.target='_blank';a.rel='noopener noreferrer';a.className=cls;return a
+}
+function visible(){
+ const q=$('search').value.trim().toLowerCase();
+ return sites.map((_,i)=>i).filter(i=>(filter<0||states[i]===filter)&&[...sites[i],title(sites[i][0])].join(' ').toLowerCase().includes(q))
+}
+function nextIndex(){
+ const list=visible().filter(i=>states[i]===(filter===1?1:0));
+ return list.find(i=>i>last)??list[0]??-1
+}
+function mark(i){last=i;save();draw()}
+function draw(){
+ const totals=labels.map((_,s)=>states.filter(n=>n===s).length);
+ const pct=Math.round(100*totals[2]/sites.length);
+ $('count').textContent=totals[2]+' / '+sites.length+' đã đăng ký';
+ $('percent').textContent=pct+'%';$('bar').style.width=pct+'%';
+ $('summary').textContent=totals[0]+' chưa đăng ký  ·  '+totals[1]+' chờ xác minh  ·  '+totals[3]+' bỏ qua';
+ document.querySelectorAll('nav button').forEach((b,i)=>{
+ b.setAttribute('aria-pressed',String(i-1===filter));
+ b.textContent=(i?labels[i-1]:'Tất cả')+' ('+(i?totals[i-1]:sites.length)+')';
+ });
+ const list=visible(), n=nextIndex();
+ $('next').disabled=n<0;
+ $('next').textContent=n<0?'Không có mục tiếp theo trong bộ lọc':'Mở tiếp · '+title(sites[n][0])+' ↗';
+ $('caption').textContent=list.length+' diễn đàn'+(last<0?'':'  ·  Mở gần nhất: '+title(sites[last][0]));
+ const rows=$('rows');rows.replaceChildren();
+ if(!list.length){rows.innerHTML='<div class="empty">Không có diễn đàn phù hợp. Thử đổi bộ lọc hoặc từ khóa.</div>';return}
+ for(const i of list){
+  const [id,home,url]=sites[i];const row=document.createElement('div');
+  row.className='row'+(i===last?' current':'');
+  row.innerHTML='<span class="index"></span><div class="site"><strong></strong></div>';
+  row.firstChild.textContent=String(i+1).padStart(2,'0');
+  const site=row.lastChild;site.firstChild.textContent=title(id);
+  site.append(link(home,new URL(home).hostname,'home'));
+  const note=id==='handheld'?'Chuyển sang xdo.vn. Kiểm tra tên miền trước khi nhập thông tin.':
+    ['voz','unity','smokingmeat'].includes(id)?'Kiểm tra tự động nhận HTTP 403. Hãy kiểm tra trực tiếp.':
+    id==='hackernews'?'Chọn Create Account trên trang đăng nhập.':id==='viblo'?'Đăng ký tại accounts.viblo.asia.':'';
+  if(note){const info=document.createElement('div');info.className='note';info.textContent=note;site.append(info)}
+  const select=document.createElement('select');
+  select.setAttribute('aria-label','Trạng thái '+title(id));
+  labels.forEach((v,j)=>select.add(new Option(v,j)));select.value=states[i];select.dataset.s=states[i];
+  select.onchange=()=>{states[i]=Number(select.value);save();draw()};
+  const a=link(url,'Mở đăng ký ↗','open');a.setAttribute('aria-label','Mở đăng ký '+title(id));
+  a.onclick=()=>setTimeout(()=>mark(i),0);row.append(select,a);rows.append(row)
+ }
+}
+for(let i=-1;i<labels.length;i++){
+ const b=document.createElement('button');b.onclick=()=>{filter=i;draw()};$('filters').insertBefore(b,$('search'))
+}
+$('search').oninput=draw;
+$('next').onclick=()=>{const i=nextIndex();if(i>=0){window.open(sites[i][2],'_blank','noopener,noreferrer');mark(i);document.querySelector('.current')?.scrollIntoView({block:'nearest'})}};
+$('backup').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(pack(),null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='tien-do-dien-dan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+ if(f.size>65536)throw Error();
+ const data=await f.text();
+ if(confirm('Thay tiến độ hiện tại bằng bản sao lưu này?')){unpack(data);filter=-1;$('search').value='';save();draw()}
+ }catch{msg('Tệp không phải bản sao lưu hợp lệ. Tiến độ hiện tại vẫn được giữ.',true)}
+ finally{e.target.value=''}
+};
+draw();
+</script>
+</html>

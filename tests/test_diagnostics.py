@@ -82,6 +82,21 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual((err["stage"], err["http_status"]), ("publish", 403))
         self.assertEqual(self.post.call_count, 2)
 
+    def test_verification_stops_without_retry(self):
+        challenge = response("PRIVATE", 403)
+        challenge.headers["cf-mitigated"] = "challenge"
+        rejection = response('{"error":{"code":"CAPTCHA_REQUIRED","details":"PRIVATE"}}', 422)
+        rejection.headers["Content-Type"] = "application/json; charset=utf-8"
+        for res in (challenge, rejection):
+            with self.subTest(status=res.status_code):
+                self.post.reset_mock()
+                self.post.side_effect = [res]
+                err = self.failure("forum_create_post", app="viblo", title="PRIVATE_TITLE")
+                self.assertEqual(err["code"], "CAPTCHA_REQUIRED")
+                self.assertEqual(err["http_status"], res.status_code)
+                self.assertEqual(err["effect"], "unknown")
+                self.post.assert_called_once()
+
     def test_viblo_create_without_confirmation(self):
         self.post.side_effect = [response('{"message":"PRIVATE"}')]
         err = self.failure("forum_create_post", app="viblo", title="PRIVATE_TITLE")

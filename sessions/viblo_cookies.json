@@ -1,0 +1,20 @@
+[
+  {
+    "name": "connect.sid",
+    "value": "s%3A9d4jhzz4N088RhPGyo4ZTR3FIsCSFF_P.OnH5hj4VI4N6wYmhC5ZHRQblSZ8PycUQ5Fv0bq%2Bopac",
+    "domain": "viblo.asia",
+    "path": "/"
+  },
+  {
+    "name": "viblo_auth",
+    "value": "eyJpdiI6ImpPZm5ZaEQ0SDM3bnJKMS9DMVprdVE9PSIsInZhbHVlIjoiVmZoMzVDQkFRbUdWbTIvNXFLSG80T0N3QjJtajNyYXV1cHVDQXRuM3RRN2JOeEozQzg2ZmJ1aVErSUttUFhpY0lPcFpveXR1SEh3YkUxSTVvUHR1amF1RkVPT0xjOStwZHA4OHRSZ1NSZHl6bGFNeWhyNjBPY2d6RFBaZEhndndhTDZOS0dxNXhVRUw3QzNlbEZXYkdBPT0iLCJtYWMiOiJhNGRhZmMwOGQ1ZjcwNmNmNjZmYTUzMWUwZmM3MmM0M2EyZDJmMTA4ODcwMTBmZTczNGFhOTA0NmRkMjlhNmQ3IiwidGFnIjoiIn0%3D",
+    "domain": "viblo.asia",
+    "path": "/"
+  },
+  {
+    "name": "XSRF-TOKEN",
+    "value": "3iUWhuRQ-UvWggixIETN8iL2DRff9A40vgO4",
+    "domain": "viblo.asia",
+    "path": "/"
+  }
+]
